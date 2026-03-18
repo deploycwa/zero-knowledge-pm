@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support - SecureVault</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo-shield.svg') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="app-shell">
+        <div class="window-bar">
+            <div class="brand-center">
+                <img src="{{ url_for('static', filename='images/logo-shield.svg') }}" alt="SecureVault logo">
+                <span>SecureVault</span>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">Logout</a>
+        </div>
+
+        <div class="app-layout">
+            <aside class="sidebar">
+                <div class="sidebar-brand">
+                    <img src="{{ url_for('static', filename='images/logo-shield.svg') }}" alt="SecureVault">
+                    <span>SecureVault</span>
+                </div>
+                <nav class="side-nav mb-3">
+                    <a href="{{ url_for('dashboard') }}" class="{% if active_page == 'dashboard' %}active{% endif %}">🧩 Dashboard</a>
+                    <a href="{{ url_for('settings') }}" class="{% if active_page == 'settings' %}active{% endif %}">⚙️ Settings</a>
+                    <a href="{{ url_for('support') }}" class="{% if active_page == 'support' %}active{% endif %}">🛟 Support</a>
+                </nav>
+
+                <div class="sidebar-user">
+                    <img src="{{ url_for('static', filename='images/avatar.svg') }}" alt="User avatar">
+                    <span>{{ user_email }}</span>
+                </div>
+            </aside>
+
+            <section class="content-area">
+                <h3 class="mb-3">Support Center</h3>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-3">Contact Support</h4>
+                    <form method="POST" action="{{ url_for('support') }}">
+                        <div class="mb-3">
+                            <label class="form-label">Subject</label>
+                            <input type="text" class="form-control" name="subject" placeholder="Issue with adding vault entry" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Message</label>
+                            <textarea class="form-control" name="message" rows="5" placeholder="Describe your issue in detail..." required></textarea>
+                        </div>
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-primary">Send Request</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="glass-card p-4 mb-4">
+                    <h4 class="mb-3">Frequently Asked Questions</h4>
+                    <div class="mb-3">
+                        <h6 class="mb-1">How do I reset my master password?</h6>
+                        <p class="mb-0 text-light-emphasis">Go to Settings, enter your current password, then set a new one and save changes.</p>
+                    </div>
+                    <div class="mb-3">
+                        <h6 class="mb-1">Why can’t I see another user’s entries?</h6>
+                        <p class="mb-0 text-light-emphasis">Vault entries are isolated by user ID. Each account only accesses its own records.</p>
+                    </div>
+                    <div>
+                        <h6 class="mb-1">How is login secured?</h6>
+                        <p class="mb-0 text-light-emphasis">Passwords are hashed with bcrypt and verified securely during authentication.</p>
+                    </div>
+                </div>
+
+                <div class="glass-card p-4">
+                    <h4 class="mb-3">Project Help Info</h4>
+                    <p class="mb-2 text-light-emphasis"><strong>Demo Tip:</strong> Register a test user, add 2–3 entries, then use search and show/hide in Dashboard.</p>
+                    <p class="mb-0 text-light-emphasis"><strong>Tech Stack:</strong> Flask, SQLite, SQLAlchemy, bcrypt, Bootstrap 5.</p>
+                </div>
+
+                <footer class="text-center mt-4 footer-note">
+                    Zero Knowledge Password Manager • Cyber Security Project
+                </footer>
+            </section>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

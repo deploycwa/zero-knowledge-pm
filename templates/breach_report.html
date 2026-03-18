@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breach Report - SecureVault</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo-shield.svg') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="app-shell">
+        <div class="window-bar">
+            <div class="brand-center">
+                <img src="{{ url_for('static', filename='images/logo-shield.svg') }}" alt="SecureVault logo">
+                <span>SecureVault</span>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">Logout</a>
+        </div>
+
+        <div class="app-layout">
+            <aside class="sidebar">
+                <div class="sidebar-brand">
+                    <img src="{{ url_for('static', filename='images/logo-shield.svg') }}" alt="SecureVault">
+                    <span>SecureVault</span>
+                </div>
+                <nav class="side-nav mb-3">
+                    <a href="{{ url_for('dashboard') }}" class="{% if active_page == 'dashboard' %}active{% endif %}">🧩 Dashboard</a>
+                    <a href="{{ url_for('settings') }}" class="{% if active_page == 'settings' %}active{% endif %}">⚙️ Settings</a>
+                    <a href="{{ url_for('support') }}" class="{% if active_page == 'support' %}active{% endif %}">🛟 Support</a>
+                </nav>
+
+                <div class="sidebar-user">
+                    <img src="{{ url_for('static', filename='images/avatar.svg') }}" alt="User avatar">
+                    <span>{{ user_email }}</span>
+                </div>
+            </aside>
+
+            <section class="content-area">
+                <h3 class="mb-3">Breach Scan Results</h3>
+
+                <div class="glass-card p-4 mb-4">
+                    {% if compromised %}
+                        <p class="mb-3 text-warning">⚠ Compromised passwords detected on:</p>
+                        <ul class="mb-0">
+                            {% for site in compromised %}
+                                <li>{{ site }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="mb-0 text-success">✔ No breached passwords found</p>
+                    {% endif %}
+                </div>
+
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+
+                <footer class="text-center mt-4 footer-note">
+                    Zero Knowledge Password Manager • Cyber Security Project
+                </footer>
+            </section>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
