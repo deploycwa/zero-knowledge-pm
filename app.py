@@ -217,6 +217,7 @@ def dashboard():
         reused=reused,
         strong=strong,
         score=score,
+        user_id=session["user_id"],
     )
 
 
@@ -238,6 +239,8 @@ def scan_breaches():
         compromised=compromised,
         user_email=user.email if user else "user@securevault",
         active_page="dashboard",
+        user_id=session["user_id"],
+        leaked_passwords=leaked_passwords,
     )
 
 
@@ -324,6 +327,7 @@ def settings():
         user_email=user.email,
         entries_count=entries_count,
         active_page="settings",
+        user_id=user.id,
     )
 
 

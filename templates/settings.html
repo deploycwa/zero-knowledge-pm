@@ -60,7 +60,7 @@
                     <div class="col-md-4">
                         <div class="glass-card p-3 h-100">
                             <p class="mb-1 text-light-emphasis">Saved Entries</p>
-                            <h5 class="mb-0">{{ entries_count }}</h5>
+                            <h5 class="mb-0" id="entriesCount">0</h5>
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -112,5 +112,14 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const USER_ID = "{{ user_id }}";
+        document.addEventListener("DOMContentLoaded", () => {
+            const storageKey = `vault_v1_${USER_ID}`;
+            const data = localStorage.getItem(storageKey);
+            const entries = data ? JSON.parse(data) : [];
+            document.getElementById("entriesCount").textContent = entries.length;
+        });
+    </script>
 </body>
 </html>

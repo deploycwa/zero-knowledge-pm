@@ -58,7 +58,7 @@
                 <div class="row mb-4 g-3">
                     <div class="col-md-6">
                         <div class="glass-card stat-card p-3">
-                            <h4>{{ entries|length }}</h4>
+                            <h4 id="totalPasswords">0</h4>
                             <p class="mb-0 text-light-emphasis">Saved Passwords</p>
                         </div>
                     </div>
@@ -73,25 +73,25 @@
                 <div class="row mb-4 g-3">
                     <div class="col-md-3 col-6">
                         <div class="glass-card p-3 text-center h-100">
-                            <h3 class="mb-1">{{ score }}%</h3>
+                            <h3 class="mb-1"><span id="securityScore">0</span>%</h3>
                             <p class="mb-0 text-light-emphasis">Security Score</p>
                         </div>
                     </div>
                     <div class="col-md-3 col-6">
                         <div class="glass-card p-3 text-center h-100">
-                            <h3 class="mb-1">{{ weak }}</h3>
+                            <h3 class="mb-1" id="weakCount">0</h3>
                             <p class="mb-0 text-light-emphasis">Weak Passwords</p>
                         </div>
                     </div>
                     <div class="col-md-3 col-6">
                         <div class="glass-card p-3 text-center h-100">
-                            <h3 class="mb-1">{{ reused }}</h3>
+                            <h3 class="mb-1" id="reusedCount">0</h3>
                             <p class="mb-0 text-light-emphasis">Reused Passwords</p>
                         </div>
                     </div>
                     <div class="col-md-3 col-6">
                         <div class="glass-card p-3 text-center h-100">
-                            <h3 class="mb-1">{{ strong }}</h3>
+                            <h3 class="mb-1" id="strongCount">0</h3>
                             <p class="mb-0 text-light-emphasis">Strong Passwords</p>
                         </div>
                     </div>
@@ -100,16 +100,16 @@
                 <div class="glass-card p-4 mb-4">
                     <h4>Add New Password</h4>
 
-                    <form method="POST" action="{{ url_for('add_password') }}">
+                    <form id="addPasswordForm" onsubmit="addPasswordEntry(event)">
                         <div class="row g-3">
                             <div class="col-md-3">
-                                <input class="form-control" name="website" placeholder="Website" required>
+                                <input class="form-control" name="website" id="addWebsite" placeholder="Website" required>
                             </div>
                             <div class="col-md-3">
-                                <input class="form-control" name="username" placeholder="Username" required>
+                                <input class="form-control" name="username" id="addUsername" placeholder="Username" required>
                             </div>
                             <div class="col-md-3">
-                                <input class="form-control" name="password" id="password" placeholder="Password" required oninput="updateStrength(this.value)">
+                                <input class="form-control" name="password" id="addPasswordInput" placeholder="Password" required oninput="updateStrength(this.value)">
                             </div>
                             <div class="col-md-3 d-grid">
                                 <button type="submit" class="btn btn-success">Add Password</button>
@@ -159,29 +159,10 @@
                                     <th>Actions</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                {% for entry in entries %}
-                                    <tr>
-                                        <td>
-                                            <img class="favicon" src="https://www.google.com/s2/favicons?sz=64&domain={{ entry.website }}" alt="Site icon">
-                                            {{ entry.website }}
-                                        </td>
-                                        <td>{{ entry.username }}</td>
-                                        <td>
-                                            <input type="password" value="{{ entry.password }}" class="form-control password-field" readonly>
-                                        </td>
-                                        <td class="d-flex flex-wrap gap-2">
-                                            <button type="button" class="btn btn-primary btn-sm" onclick="togglePassword(this)">Show</button>
-                                            <button type="button" class="btn btn-secondary btn-sm" onclick="copyPassword(this)">Copy</button>
-                                            <a href="{{ url_for('share_password', id=entry.id) }}" class="btn btn-info btn-sm">Share</a>
-                                            <a href="{{ url_for('delete', id=entry.id) }}" class="btn btn-danger btn-sm">Delete</a>
-                                        </td>
-                                    </tr>
-                                {% else %}
-                                    <tr>
-                                        <td colspan="4" class="text-center text-secondary py-4">No entries yet. Add your first vault record above.</td>
-                                    </tr>
-                                {% endfor %}
+                            <tbody id="vaultTableBody">
+                                <tr>
+                                    <td colspan="4" class="text-center text-secondary py-4">Loading vault...</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -205,12 +186,157 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        const USER_ID = "{{ user_id }}";
+        
+        class VaultStore {
+            constructor(userId) {
+                this.storageKey = `vault_v1_${userId}`;
+            }
+
+            getEntries() {
+                const data = localStorage.getItem(this.storageKey);
+                return data ? JSON.parse(data) : [];
+            }
+
+            saveEntries(entries) {
+                localStorage.setItem(this.storageKey, JSON.stringify(entries));
+            }
+
+            addEntry(website, username, password) {
+                const entries = this.getEntries();
+                entries.push({
+                    id: Date.now().toString(),
+                    website,
+                    username,
+                    password,
+                    createdAt: new Date().toISOString()
+                });
+                this.saveEntries(entries);
+            }
+
+            deleteEntry(id) {
+                const entries = this.getEntries();
+                const filtered = entries.filter(e => e.id !== id);
+                this.saveEntries(filtered);
+            }
+        }
+
+        const vault = new VaultStore(USER_ID);
+
+        function renderVault() {
+            const entries = vault.getEntries();
+            const tbody = document.getElementById("vaultTableBody");
+            
+            if (entries.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-secondary py-4">No entries yet. Add your first vault record above.</td></tr>`;
+            } else {
+                tbody.innerHTML = entries.map(entry => `
+                    <tr>
+                        <td>
+                            <img class="favicon" src="https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(entry.website)}" alt="Site icon" onerror="this.src='{{ url_for('static', filename='images/logo-shield.svg') }}'">
+                            ${escapeHtml(entry.website)}
+                        </td>
+                        <td>${escapeHtml(entry.username)}</td>
+                        <td>
+                            <input type="password" value="${escapeHtml(entry.password)}" class="form-control password-field" readonly>
+                        </td>
+                        <td class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="togglePassword(this)">Show</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="copyPassword(this)">Copy</button>
+                            <button type="button" class="btn btn-info btn-sm" onclick="sharePassword('${entry.id}')">Share</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deletePassword('${entry.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            updateStats();
+        }
+
+        function escapeHtml(unsafe) {
+            return (unsafe || "").toString()
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        function addPasswordEntry(event) {
+            event.preventDefault();
+            const website = document.getElementById("addWebsite").value.trim();
+            const username = document.getElementById("addUsername").value.trim();
+            const password = document.getElementById("addPasswordInput").value.trim();
+
+            if (website && username && password) {
+                vault.addEntry(website, username, password);
+                document.getElementById("addPasswordForm").reset();
+                updateStrength("");
+                renderVault();
+            }
+        }
+
+        function deletePassword(id) {
+            if (confirm("Are you sure you want to delete this password?")) {
+                vault.deleteEntry(id);
+                renderVault();
+            }
+        }
+
+        function sharePassword(id) {
+            const entry = vault.getEntries().find(e => e.id === id);
+            if (entry) {
+                // To share securely, encode the payload in the URL hash so it never hits the server
+                const payload = btoa(encodeURIComponent(JSON.stringify(entry)));
+                const shareUrl = \`\${window.location.origin}/view_share#data=\${payload}\`;
+                
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    showCopyToast("Secure share link copied to clipboard! (Data is in URL fragment only)", true);
+                }).catch(() => {
+                    prompt("Copy this secure share link:", shareUrl);
+                });
+            }
+        }
+
+        function updateStats() {
+            const entries = vault.getEntries();
+            document.getElementById("totalPasswords").textContent = entries.length;
+
+            let weak = 0, reused = 0, strong = 0;
+            const passwords = entries.map(e => e.password);
+            
+            passwords.forEach(password => {
+                if (password.length < 8) {
+                    weak++;
+                } else if (["123", "password", "admin", "qwerty"].some(keyword => password.toLowerCase().includes(keyword))) {
+                    weak++;
+                } else {
+                    strong++;
+                }
+            });
+
+            const uniquePasswords = new Set(passwords);
+            reused = passwords.length - uniquePasswords.size;
+
+            let score = 100 - (weak * 15 + reused * 10);
+            if (score < 0) score = 0;
+            if (entries.length === 0) score = 0;
+
+            document.getElementById("weakCount").textContent = weak;
+            document.getElementById("reusedCount").textContent = reused;
+            document.getElementById("strongCount").textContent = strong;
+            document.getElementById("securityScore").textContent = score;
+        }
+
+        // Initialize view on load
+        document.addEventListener("DOMContentLoaded", renderVault);
+
         function searchPasswords() {
             const input = document.getElementById("searchInput").value.toLowerCase();
-            const rows = document.querySelectorAll("table tr");
+            const rows = document.querySelectorAll("#vaultTableBody tr");
 
-            rows.forEach((row, index) => {
-                if (index === 0) return;
+            rows.forEach((row) => {
+                // Skip the "No entries" row
+                if (row.cells.length === 1) return;
                 row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none";
             });
         }
@@ -261,7 +387,7 @@
                 pass += chars[Math.floor(Math.random() * chars.length)];
             }
             document.getElementById("generatedPassword").value = pass;
-            document.getElementById("password").value = pass;
+            document.getElementById("addPasswordInput").value = pass;
             updateStrength(pass);
         }
 

@@ -40,16 +40,9 @@
                 <h3 class="mb-3">Breach Scan Results</h3>
 
                 <div class="glass-card p-4 mb-4">
-                    {% if compromised %}
-                        <p class="mb-3 text-warning">⚠ Compromised passwords detected on:</p>
-                        <ul class="mb-0">
-                            {% for site in compromised %}
-                                <li>{{ site }}</li>
-                            {% endfor %}
-                        </ul>
-                    {% else %}
-                        <p class="mb-0 text-success">✔ No breached passwords found</p>
-                    {% endif %}
+                    <div id="breachResults">
+                        <p class="mb-0 text-secondary">Scanning vault...</p>
+                    </div>
                 </div>
 
                 <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
@@ -62,5 +55,43 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const USER_ID = "{{ user_id }}";
+        const LEAKED_PASSWORDS = {{ leaked_passwords | tojson }};
+        
+        document.addEventListener("DOMContentLoaded", () => {
+            const storageKey = `vault_v1_${USER_ID}`;
+            const data = localStorage.getItem(storageKey);
+            const entries = data ? JSON.parse(data) : [];
+            
+            const compromised = [];
+            entries.forEach(entry => {
+                if (LEAKED_PASSWORDS.includes(entry.password.toLowerCase())) {
+                    compromised.push(entry.website);
+                }
+            });
+
+            const resultsDiv = document.getElementById("breachResults");
+            if (compromised.length > 0) {
+                resultsDiv.innerHTML = `
+                    <p class="mb-3 text-warning">⚠ Compromised passwords detected on:</p>
+                    <ul class="mb-0 text-warning">
+                        ${compromised.map(site => `<li>${escapeHtml(site)}</li>`).join('')}
+                    </ul>
+                `;
+            } else {
+                resultsDiv.innerHTML = '<p class="mb-0 text-success">✔ No breached passwords found</p>';
+            }
+        });
+
+        function escapeHtml(unsafe) {
+            return (unsafe || "").toString()
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+    </script>
 </body>
 </html>
