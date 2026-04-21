@@ -9,8 +9,17 @@ import bcrypt
 app = Flask(__name__)
 app.secret_key = "replace-this-with-a-strong-random-secret-key"
 
-# SQLite database stored at project root as requested.
-app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(app.root_path, 'database.db')}"
+# Use DATABASE_URL from environment if available (for production like Vercel Postgres),
+# otherwise fallback to local SQLite database.
+database_url = os.environ.get("DATABASE_URL")
+if database_url:
+    # SQLAlchemy 1.4+ requires 'postgresql://' instead of 'postgres://'
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+else:
+    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(app.root_path, 'database.db')}"
+
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db = SQLAlchemy(app)
